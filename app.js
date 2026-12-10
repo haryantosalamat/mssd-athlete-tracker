@@ -140,6 +140,9 @@ function paparAtlet() {
           <option value="">+ Tambah acara...</option>
           ${data.acara.filter(ac => !a.acara.includes(ac.key)).map(ac => `<option value="${esc(ac.key)}">${esc(ac.kategori)} · ${esc(ac.acara)}</option>`).join('')}
         </select>
+        <select data-kategori="${esc(a.id)}" title="Kategori">
+          ${Object.entries(NAMA_KATEGORI).map(([k, v]) => `<option value="${k}" ${k === a.kategori ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>
         <label class="inline"><input type="checkbox" data-tamat="${esc(a.id)}" ${a.tamat ? 'checked' : ''}> Tamat sekolah</label>
         <button class="del" data-del-atlet="${esc(a.id)}">Padam</button>
       </div>
@@ -240,6 +243,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target.dataset;
   if (t.tambahAcara && e.target.value) { cariAtlet(t.tambahAcara).acara.push(e.target.value); simpan(); }
+  if (t.kategori) { cariAtlet(t.kategori).kategori = e.target.value; simpan(); }
   if (t.tamat) { cariAtlet(t.tamat).tamat = e.target.checked; simpan(); }
   if (t.sasaran) {
     const v = baca(e.target.value);
