@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Penjejak Atlet SMK Arshad · MSSD Kota Belud</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Jalan ke 10 Emas</h1>
+    <p>SMK Arshad · MSSD Kota Belud 2027</p>
+  </header>
+
+  <nav>
+    <button data-tab="emas" class="active">Peluang Emas</button>
+    <button data-tab="atlet">Atlet</button>
+    <button data-tab="catat">Catat</button>
+    <button data-tab="sasaran">Sasaran</button>
+  </nav>
+
+  <main>
+    <!-- Tab 1: peluang emas -->
+    <section id="emas" class="tab active">
+      <div id="ringkasan"></div>
+      <label class="inline"><input type="checkbox" id="tapis-ada"> Tunjuk acara yang ada atlet sahaja</label>
+      <select id="tapis-kategori"></select>
+      <div id="senarai-emas"></div>
+    </section>
+
+    <!-- Tab 2: senarai atlet -->
+    <section id="atlet" class="tab">
+      <input id="cari-atlet" placeholder="Cari nama atlet...">
+      <div id="senarai-atlet"></div>
+      <details>
+        <summary>+ Tambah atlet baharu</summary>
+        <form id="form-atlet">
+          <input name="nama" placeholder="Nama atlet" required>
+          <select name="kategori" required></select>
+          <select name="acara" required></select>
+          <button type="submit">Tambah</button>
+        </form>
+        <p class="hint">Acara tambahan boleh ditambah dari kad atlet selepas ini.</p>
+      </details>
+    </section>
+
+    <!-- Tab 3: catat percubaan -->
+    <section id="catat" class="tab">
+      <h2>Catat masa / jarak latihan</h2>
+      <form id="form-catat">
+        <select name="atlet" required></select>
+        <select name="acara" required></select>
+        <input name="tarikh" type="date" required>
+        <input name="nilai" placeholder="Masa (11.45 atau 2:17.81) / jarak (m)" required>
+        <input name="nota" placeholder="Nota (pilihan)">
+        <button type="submit">Simpan</button>
+      </form>
+      <h2>Catatan terkini</h2>
+      <div id="senarai-catatan"></div>
+    </section>
+
+    <!-- Tab 4: sasaran emas -->
+    <section id="sasaran" class="tab">
+      <p class="hint">Sasaran asal = keputusan emas MSSD Kota Belud 2026. Ubah jika mahu sasaran lebih tinggi.</p>
+      <div id="senarai-sasaran"></div>
+    </section>
+  </main>
+
+  <footer>
+    <button id="eksport">Muat turun data (backup)</button>
+    <label class="import">Pulihkan backup <input type="file" id="import" accept=".json"></label>
+    <button id="reset" class="secondary">Set semula ke data MSSD 2026</button>
+  </footer>
+
+  <script src="seed-mssd-2026.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

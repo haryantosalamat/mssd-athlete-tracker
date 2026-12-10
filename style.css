@@ -1,0 +1,53 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #f4f6f8; color: #1d2330; }
+header { background: #0b5394; color: #fff; padding: 16px; text-align: center; }
+header h1 { margin: 0; font-size: 1.4rem; }
+header p { margin: 4px 0 0; opacity: .85; }
+nav { display: flex; background: #fff; position: sticky; top: 0; border-bottom: 1px solid #dde2e8; }
+nav button { flex: 1; padding: 12px 4px; border: 0; background: none; font-size: .95rem; cursor: pointer; }
+nav button.active { border-bottom: 3px solid #0b5394; font-weight: 600; color: #0b5394; }
+main { padding: 12px; max-width: 720px; margin: 0 auto; }
+.tab { display: none; }
+.tab.active { display: block; }
+h2 { font-size: 1.05rem; margin: 18px 0 8px; }
+form { display: grid; gap: 8px; }
+input, select, button { font-size: 1rem; padding: 10px; border-radius: 8px; border: 1px solid #c8d0da; }
+form button, footer button { background: #0b5394; color: #fff; border: 0; cursor: pointer; }
+.hint { font-size: .85rem; color: #5a6575; }
+.card { background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card small { color: #5a6575; display: block; }
+.card .del { background: none; border: 0; color: #b00020; font-size: 1.1rem; cursor: pointer; }
+.card.capai { border-left: 6px solid #2e7d32; }
+.card.dekat { border-left: 6px solid #f9a825; }
+.card.jauh { border-left: 6px solid #c62828; }
+.target-row { display: grid; grid-template-columns: 1fr 110px; gap: 8px; align-items: center; background: #fff; padding: 6px 10px; border-radius: 8px; margin-bottom: 4px; }
+.summary { font-size: 1.1rem; font-weight: 600; background: #e8f0fb; padding: 10px; border-radius: 10px; }
+footer { padding: 16px; text-align: center; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.import { padding: 10px; border: 1px dashed #c8d0da; border-radius: 8px; cursor: pointer; }
+.import input { display: none; }
+
+/* v2 */
+details.card { display: block; }
+details.card summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+details.card summary::-webkit-details-marker { display: none; }
+details.card[open] summary { margin-bottom: 6px; }
+.card.flat { display: flex; }
+.card.tamat { opacity: .55; }
+.badge { font-size: .75rem; white-space: nowrap; padding: 3px 8px; border-radius: 999px; background: #eef1f5; }
+.capai .badge { background: #e3f3e4; color: #1b5e20; }
+.dekat .badge { background: #fff6d6; color: #7a5b00; }
+.jauh .badge { background: #fde7e7; color: #8e1b1b; }
+.row { display: flex; justify-content: space-between; padding: 4px 0; border-top: 1px solid #eef1f5; font-size: .9rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.actions select { flex: 1; min-width: 160px; }
+.card .actions .del { font-size: .9rem; }
+.inline { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; margin: 8px 0; }
+.inline input { width: auto; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats div { background: #fff; border-radius: 10px; padding: 10px; text-align: center; }
+.stats b { display: block; font-size: 1.6rem; color: #0b5394; }
+.stats span { font-size: .75rem; color: #5a6575; }
+.target-row small { display: block; color: #5a6575; font-size: .75rem; }
+#cari-atlet, #tapis-kategori { width: 100%; margin: 8px 0; }
+details > summary { cursor: pointer; }
+footer .secondary { background: #fff; color: #b00020; border: 1px solid #b00020; }
