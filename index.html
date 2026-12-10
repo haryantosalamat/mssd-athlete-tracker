@@ -16,6 +16,7 @@
     <button data-tab="emas" class="active">Peluang Emas</button>
     <button data-tab="atlet">Atlet</button>
     <button data-tab="catat">Catat</button>
+    <button data-tab="program">Program</button>
     <button data-tab="sasaran">Sasaran</button>
   </nav>
 
@@ -64,6 +65,32 @@
       <p class="hint">Sasaran asal = keputusan emas MSSD Kota Belud 2026. Ubah jika mahu sasaran lebih tinggi.</p>
       <div id="senarai-sasaran"></div>
     </section>
+    <!-- Tab: program latihan -->
+    <section id="program" class="tab">
+      <details class="card" id="buat-program">
+        <summary><b>+ Buat program latihan baharu</b></summary>
+        <form id="form-program">
+          <input name="tajuk" placeholder="Tajuk, contoh: Minggu 1 Pecut L15" required>
+          <label class="hint">Atlet yang menerima program ini</label>
+          <div id="pilih-atlet-program" class="checklist"></div>
+          <label class="hint">Sesi latihan (satu baris satu sesi)</label>
+          <textarea name="sesi" rows="5" placeholder="Isnin: Pemanasan 15 min, 6 x 60m pecut, rehat 2 min&#10;Rabu: 4 x 150m pada 80%&#10;Jumaat: Ujian masa 100m" required></textarea>
+          <label class="hint">Acara ujian (atlet catat masa / jarak di sini)</label>
+          <select name="ujian"><option value="">Tiada ujian</option></select>
+          <input name="telefon" placeholder="No. WhatsApp jurulatih, contoh 60123456789">
+          <button type="submit">Simpan program</button>
+        </form>
+      </details>
+      <h2>Program</h2>
+      <div id="senarai-program"></div>
+      <h2>Tampal laporan atlet</h2>
+      <p class="hint">Salin keseluruhan mesej WhatsApp daripada atlet dan tampal di sini.</p>
+      <textarea id="tampal-laporan" rows="4" placeholder="Tampal mesej laporan di sini"></textarea>
+      <button id="proses-laporan">Masukkan laporan</button>
+    </section>
+
+    <!-- Paparan atlet (dibuka melalui pautan program) -->
+    <section id="paparan-atlet" class="tab"></section>
   </main>
 
   <footer>

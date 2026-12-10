@@ -189,7 +189,7 @@ function paparSasaran() {
   }).join('');
 }
 
-function paparSemua() { paparEmas(); paparAtlet(); isiPilihanCatat(); paparCatatan(); }
+function paparSemua() { paparEmas(); paparAtlet(); isiPilihanCatat(); paparCatatan(); paparProgram(); }
 
 // ---------- Tindakan ----------
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
@@ -277,6 +277,122 @@ el('#reset').onclick = () => {
   }
 };
 
+// ---------- Program latihan ----------
+// Program dihantar sebagai pautan: data program dikod dalam alamat (?p=...), tiada pelayan diperlukan.
+const kod = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const nyahkod = (str) => JSON.parse(decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/')))));
+const pautanWA = (telefon, teks) => `https://wa.me/${(telefon || '').replace(/\D/g, '')}?text=${encodeURIComponent(teks)}`;
+
+function isiBorangProgram() {
+  el('#pilih-atlet-program').innerHTML = data.atlet.filter(a => !a.tamat && !a.ahli)
+    .map(a => `<label><input type="checkbox" value="${esc(a.id)}"> ${esc(a.nama)} <small>(${esc(a.kategori)})</small></label>`).join('');
+  el('#form-program [name=ujian]').innerHTML = '<option value="">Tiada ujian</option>' +
+    data.acara.filter(a => !a.relay).map(a => `<option value="${esc(a.key)}">${esc(a.kategori)} · ${esc(a.acara)}</option>`).join('');
+  el('#form-program [name=telefon]').value = data.telefon || '';
+}
+
+function pautanProgram(pr) {
+  const ac = pr.ujian ? cariAcara(pr.ujian) : null;
+  const pakej = { i: pr.id, t: pr.tajuk, s: pr.sesi, w: data.telefon || '',
+    u: ac ? { k: ac.key, n: `${ac.kategori} ${ac.acara}`, j: ac.jenis } : null,
+    a: pr.atlet.map(aid => { const a = cariAtlet(aid); return a ? [a.id, a.nama] : null; }).filter(Boolean) };
+  return location.origin + location.pathname + '?p=' + kod(pakej);
+}
+
+function paparProgram() {
+  if (!data.program) data.program = [];
+  isiBorangProgram();
+  el('#senarai-program').innerHTML = [...data.program].reverse().map(pr => {
+    const laporan = (data.laporan || []).filter(l => l.program === pr.id);
+    return `<details class="card">
+      <summary><div><b>${esc(pr.tajuk)}</b><small>${pr.atlet.length} atlet · ${pr.sesi.length} sesi · ${laporan.length} laporan</small></div></summary>
+      <ol>${pr.sesi.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      <div class="actions">
+        <a class="btn-wa" target="_blank" href="${pautanWA('', `Program latihan: ${pr.tajuk}\nBuka pautan ini, pilih nama anda, dan hantar laporan selepas selesai:\n${pautanProgram(pr)}`)}">Kongsi via WhatsApp</a>
+        <button data-salin-program="${esc(pr.id)}">Salin pautan</button>
+        <button class="del" data-del-program="${esc(pr.id)}">Padam</button>
+      </div>
+      <h3 class="hint">Laporan diterima</h3>
+      ${laporan.map(l => { const a = cariAtlet(l.atletId); return `<div class="laporan"><b>${esc(a ? a.nama : l.atletId)}</b> · ${esc(l.tarikh)} · ${l.siap.length}/${pr.sesi.length} sesi${l.nota ? ' · ' + esc(l.nota) : ''}</div>`; }).join('') || '<p class="hint">Belum ada laporan.</p>'}
+    </details>`;
+  }).join('') || '<p class="hint">Belum ada program.</p>';
+}
+
+el('#form-program').onsubmit = (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const atlet = [...document.querySelectorAll('#pilih-atlet-program input:checked')].map(x => x.value);
+  if (!atlet.length) { alert('Pilih sekurang-kurangnya seorang atlet.'); return; }
+  data.telefon = f.get('telefon').trim();
+  data.program = data.program || [];
+  data.program.push({ id: id(), tajuk: f.get('tajuk').trim(), sesi: f.get('sesi').split('\n').map(x => x.trim()).filter(Boolean),
+    ujian: f.get('ujian'), atlet, dibuat: new Date().toISOString().slice(0, 10) });
+  e.target.reset(); el('#buat-program').open = false;
+  simpan();
+};
+
+document.addEventListener('click', async (e) => {
+  const t = e.target.dataset;
+  if (t.salinProgram) {
+    await navigator.clipboard.writeText(pautanProgram(data.program.find(p => p.id === t.salinProgram)));
+    e.target.textContent = 'Disalin!';
+  }
+  if (t.delProgram && confirm('Padam program ini?')) {
+    data.program = data.program.filter(p => p.id !== t.delProgram); simpan();
+  }
+});
+
+// Laporan daripada atlet mengandungi baris "KOD:xxxx"
+el('#proses-laporan').onclick = () => {
+  const teks = el('#tampal-laporan').value;
+  const m = teks.match(/KOD:([A-Za-z0-9_-]+)/);
+  if (!m) { alert('Tiada KOD dalam mesej. Pastikan anda tampal keseluruhan mesej.'); return; }
+  let r;
+  try { r = nyahkod(m[1]); } catch { alert('KOD rosak. Minta atlet hantar semula.'); return; }
+  data.laporan = data.laporan || [];
+  if (data.laporan.some(l => l.id === r.id)) { alert('Laporan ini sudah dimasukkan.'); return; }
+  const a = cariAtlet(r.a);
+  if (!a) { alert('Atlet dalam laporan tidak dijumpai dalam app ini.'); return; }
+  data.laporan.push({ id: r.id, program: r.p, atletId: r.a, tarikh: r.d, siap: r.s, nota: r.n });
+  if (r.u && r.v != null && cariAcara(r.u)) {
+    if (!a.acara.includes(r.u)) a.acara.push(r.u);
+    data.catatan.push({ id: 'lap-' + r.id, atletId: r.a, acara: r.u, tarikh: r.d, nilai: r.v, nota: 'Laporan atlet' + (r.n ? ': ' + r.n : '') });
+  }
+  el('#tampal-laporan').value = '';
+  simpan();
+  alert(`Laporan ${a.nama} dimasukkan.`);
+};
+
+// Paparan atlet: dibuka bila alamat ada ?p=
+function paparanAtlet(pk) {
+  document.body.classList.add('mod-atlet');
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  const v = el('#paparan-atlet'); v.classList.add('active');
+  v.innerHTML = `
+    <h2>${esc(pk.t)}</h2>
+    <select id="pa-nama"><option value="">Pilih nama anda...</option>${pk.a.map(([i, n]) => `<option value="${esc(i)}">${esc(n)}</option>`).join('')}</select>
+    <p class="hint">Tandakan sesi yang sudah selesai:</p>
+    ${pk.s.map((x, i) => `<label class="sesi"><input type="checkbox" data-sesi="${i}"> <span>${esc(x)}</span></label>`).join('')}
+    ${pk.u ? `<p class="hint">Keputusan ujian ${esc(pk.u.n)} (${pk.u.j === 'masa' ? 'masa, contoh 12.45 atau 2:20.5' : 'jarak dalam meter'}):</p><input id="pa-nilai">` : ''}
+    <p class="hint">Nota (rasa penat, sakit, dll):</p>
+    <textarea id="pa-nota" rows="2"></textarea>
+    <p><button class="btn-wa" id="pa-hantar">Hantar laporan kepada jurulatih</button></p>`;
+  el('#pa-hantar').onclick = () => {
+    const aid = el('#pa-nama').value;
+    if (!aid) { alert('Pilih nama anda dahulu.'); return; }
+    const nama = pk.a.find(x => x[0] === aid)[1];
+    const siap = [...document.querySelectorAll('[data-sesi]:checked')].map(x => +x.dataset.sesi);
+    const nilai = pk.u ? baca(el('#pa-nilai').value || '') : null;
+    const nota = el('#pa-nota').value.trim();
+    const r = { id: id(), p: pk.i, a: aid, d: new Date().toISOString().slice(0, 10), s: siap, n: nota, u: pk.u && pk.u.k, v: nilai };
+    const teks = `Laporan latihan: ${pk.t}\nNama: ${nama}\nSesi siap: ${siap.length}/${pk.s.length}\n` +
+      pk.s.map((x, i) => `${siap.includes(i) ? '✅' : '⬜'} ${x}`).join('\n') +
+      (nilai != null ? `\nUjian ${pk.u.n}: ${format(nilai, pk.u.j)}` : '') + (nota ? `\nNota: ${nota}` : '') +
+      `\n\nKOD:${kod(r)}`;
+    location.href = pautanWA(pk.w, teks);
+  };
+}
+
 // ---------- Mula ----------
 const pilihanKategori = Object.entries(NAMA_KATEGORI).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 el('#tapis-kategori').innerHTML = '<option value="">Semua kategori</option>' + pilihanKategori;
@@ -285,3 +401,5 @@ el('#form-atlet [name=kategori]').onchange();
 el('#form-catat [name=tarikh]').value = new Date().toISOString().slice(0, 10);
 paparSasaran();
 paparSemua();
+const pk = new URLSearchParams(location.search).get('p');
+if (pk) { try { paparanAtlet(nyahkod(pk)); } catch { alert('Pautan program rosak.'); } }
