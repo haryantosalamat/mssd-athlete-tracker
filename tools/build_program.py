@@ -41,7 +41,9 @@ def skala(teks,f,grp):
     t=re.sub(r'(?<![\w.])(\d+)(\s*×)',sets,teks)                    # 3×30m -> set
     t=re.sub(r'(×\s*)(\d+)(?!\s*(?:m\b|km|h\b|\d|min|s\b|steps))',lambda m:m.group(1)+str(max(1,round(int(m.group(2))*f)) if int(m.group(2))>2 else m.group(2)),t)  # ×10 -> ulangan
     if grp in ENDUR:
-        t=re.sub(r'(\d+(?:\.\d+)?)\s*km',lambda m:f"{max(1,round(float(m.group(1))*f*2)/2):g} km",t)
+        km=lambda v: f"{max(1,round(float(v)*f*2)/2):g}"
+        t=re.sub(r'(?<!@)(?<![\d.])(\d+(?:\.\d+)?)–(\d+(?:\.\d+)?)\s*km(?!\s*(?:pace|race))',lambda m:f"{km(m.group(1))}–{km(m.group(2))} km" if km(m.group(1))!=km(m.group(2)) else f"{km(m.group(2))} km",t)
+        t=re.sub(r'(?<![–\d.@])(\d+(?:\.\d+)?)\s*km(?!\w)(?!\s*(?:pace|race))',lambda m:f"{max(1,round(float(m.group(1))*f*2)/2):g} km",t)
         t=re.sub(r'(\d+)–(\d+)\s*min',lambda m:f"{round(int(m.group(1))*f)}–{round(int(m.group(2))*f)} min",t)
     return t
 
@@ -54,6 +56,29 @@ UJIAN_TEKS={'Pecut':'UJIAN: 30m dari blok + masa acara (100m/200m/400m) penuh','
 STRENGTH_U15='U15: berat badan, medball, bar kosong atau beban ringan sahaja; teknik dahulu, tiada ulangan maksimum (1RM).'
 EXTRA={'Lari Berpagar':'Hurdle Height','Lompat Jauh':'Approach Steps'}
 
+# Alat gym tidak dibenarkan Isnin & Selasa. Setiap kumpulan ada hari gym sendiri (0=Isnin ... 4=Jumaat).
+HARI_GYM={'Pecut':2,'Lari Berpagar':2,'Lompat Jauh':3,'Lompat Kijang':3,'Lompat Tinggi':3,
+          'Lontar Peluru':4,'Lempar Cakera':4,'Rejam Lembing':4,'Jarak Sederhana':4,'Jarak Jauh':4,'Jalan Kaki':4}
+KUMP_GYM={**{k:'Pecut & Berpagar (Rabu)' for k in ['Pecut','Lari Berpagar']},
+          **{k:'Lompatan (Khamis)' for k in ['Lompat Jauh','Lompat Kijang','Lompat Tinggi']},
+          **{k:'Power (Jumaat, slot 1)' for k in ['Lontar Peluru','Lempar Cakera','Rejam Lembing']},
+          **{k:'Sederhana/Jauh/Jalan Kaki (Jumaat, slot 2)' for k in ['Jarak Sederhana','Jarak Jauh','Jalan Kaki']}}
+ALAT=re.compile(r'\bgym\b|medball|\bMB\b|box jump|depth jump',re.I)
+def gym(x): return 'Strength' in x['kat'] or bool(re.match(r'gym',x['sesi'],re.I))
+def susun_hari_gym(grp,out):
+    """Pindahkan sesi gym ke hari gym kumpulan, dan sesi beralat keluar dari Isnin/Selasa."""
+    hg=HARI_GYM[grp]; at=lambda d: next((x for x in out if x['hari']==d),None)
+    g=next((x for x in out if gym(x)),None)
+    if g and g['hari']!=hg:
+        o=at(hg)
+        if o: o['hari']=g['hari']
+        g['hari']=hg
+    for x in out:
+        if x['hari']<=1 and ALAT.search(x['sesi']):
+            # tukar dengan sesi tanpa alat pada Rabu-Jumaat (bukan hari gym)
+            c=next((y for d in (2,3,4) if d!=hg for y in [at(d)] if y and not ALAT.search(y['sesi']) and not gym(y)),None)
+            if c: c['hari'],x['hari']=x['hari'],c['hari']
+
 def sesi_minggu(grp,w,umur):
     n,_,_,_=fasa(w); f=faktor(w,umur); out=[]
     if w==COMP_WEEK:
@@ -64,16 +89,21 @@ def sesi_minggu(grp,w,umur):
     sw=src_week(w)
     src=[s for s in SRC[grp]['sessions'] if int(float(s['Week']))==sw]
     for s in src:
-        d=SRC_HARI.index(s['Day']); kat=s['Category']; t=skala(s['Session'],f,grp)
-        intens=s.get('Intensity (%)') or s.get('Intensity') or ''
-        nota=[]
-        if w in UJIAN and d==4:
-            kat='Ujian'; t=UJIAN_TEKS[grp]; intens='100%'; nota.append('Rekod keputusan dalam tab Catat app')
+        out.append(dict(hari=SRC_HARI.index(s['Day']),kat=s['Category'],sesi=skala(s['Session'],f,grp),lokasi=s.get('Location') or '',
+            intens=s.get('Intensity (%)') or s.get('Intensity') or '',extra=str(s.get(EXTRA.get(grp),'') or ''),nota=[]))
+    susun_hari_gym(grp,out)
+    hari_ujian=3 if HARI_GYM.get(grp)==4 else 4
+    for x in out:
+        d=x['hari']; nota=x['nota']
+        if w in UJIAN and d==hari_ujian:
+            x.update(kat='Ujian',sesi=UJIAN_TEKS[grp],intens='100%',lokasi='Trek/Padang'); nota.append('Rekod keputusan dalam tab Catat app')
         elif w in DELOAD: nota.append('Minggu pemulihan: volum dikurangkan ~30%')
         if w in (19,20): nota.append('Taper: kekalkan kelajuan/intensiti, volum rendah')
-        if umur=='15' and ('Strength' in kat or 'Gym' in t): nota.append(STRENGTH_U15)
-        if umur=='15' and 'Plyo' in kat: nota.append('U15: hadkan sentuhan lompatan, permukaan lembut')
-        out.append(dict(hari=d,kat=kat,sesi=t,lokasi=s.get('Location') or '',intens=intens,extra=str(s.get(EXTRA.get(grp),'') or ''),nota=' '.join(nota)))
+        if gym(x) and x['kat']!='Ujian':
+            nota.append(f"Hari gym {KUMP_GYM[grp]}")
+            if umur=='15': nota.append(STRENGTH_U15)
+        if umur=='15' and 'Plyo' in x['kat']: nota.append('U15: hadkan sentuhan lompatan, permukaan lembut')
+        x['nota']=' '.join(nota)
     return sorted(out,key=lambda x:x['hari'])
 
 # ---------- Peta acara -> program ----------
@@ -109,7 +139,9 @@ rows=[('Mula','Isnin, 1 Februari 2027'),('Puncak','Minggu 21 (anggaran 21-25 Jun
 ('Sumber','12 fail program 40 minggu daripada jurulatih. Jalan Kaki guna RaceWalk_40Weeks_FULL_PACKAGE.'),
 ('Pemadatan','40 minggu sumber dipadatkan kepada 20 minggu latihan + 1 minggu pertandingan, mengikut urutan fasa asal.'),
 ('Kategori 18','Volum seperti sesi asal (100%).'),('Kategori 15','Bilangan set/ulangan ~75% daripada asal; jarak & masa larian dikurangkan untuk acara ketahanan; latihan beban ringan sahaja; sentuhan pliometrik dihadkan.'),
-('Minggu pemulihan','Minggu 4, 8, 12, 16: volum ~70%.'),('Ujian','Jumaat minggu 4, 8, 12, 16. Rekod keputusan dalam tab Catat app.'),
+('Hari gym','Tiada alat/gym pada Isnin & Selasa. Rabu: Pecut & Berpagar. Khamis: Lompatan. Jumaat slot 1: Power (peluru/cakera/lembing). Jumaat slot 2: Sederhana/Jauh/Jalan Kaki.'),
+('Ujian (kumpulan Jumaat)','Kumpulan yang gym pada Jumaat buat ujian pada Khamis minggu 4, 8, 12, 16.'),
+('Minggu pemulihan','Minggu 4, 8, 12, 16: volum ~70%.'),('Ujian','Jumaat (atau Khamis bagi kumpulan gym Jumaat) minggu 4, 8, 12, 16. Rekod keputusan dalam tab Catat app.'),
 ('Taper','Minggu 19 (volum ~70%) dan 20 (~50%). Intensiti dikekalkan.'),
 ('Alat & pagar','Guna berat alat dan ketinggian pagar rasmi bagi kategori masing-masing (L15/P15/L18/P18).'),
 ('Kategori 2027','Senarai atlet guna kategori MSSD 2026. Semak pelajar yang naik ke kategori 18 atau sudah tamat sekolah.')]
