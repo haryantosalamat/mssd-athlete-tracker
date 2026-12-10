@@ -38,7 +38,7 @@ def skala(teks,f,grp):
     def sets(m):
         n=int(m.group(1)); 
         return str(max(1,round(n*f)) if n>2 else n)+m.group(2)
-    t=re.sub(r'(?<![\d.])(\d+)(\s*×)',sets,teks)                    # 3×30m -> set
+    t=re.sub(r'(?<![\w.])(\d+)(\s*×)',sets,teks)                    # 3×30m -> set
     t=re.sub(r'(×\s*)(\d+)(?!\s*(?:m\b|km|h\b|\d|min|s\b|steps))',lambda m:m.group(1)+str(max(1,round(int(m.group(2))*f)) if int(m.group(2))>2 else m.group(2)),t)  # ×10 -> ulangan
     if grp in ENDUR:
         t=re.sub(r'(\d+(?:\.\d+)?)\s*km',lambda m:f"{max(1,round(float(m.group(1))*f*2)/2):g} km",t)
@@ -201,3 +201,16 @@ for grp in ORDER:
         ws.page_setup.orientation='landscape'; ws.page_setup.fitToWidth=1; ws.sheet_properties.pageSetUpPr.fitToPage=True; ws.page_setup.fitToHeight=0
 wb.save(OUT)
 print('ok',len(wb.sheetnames),'sheets',len(baris),'baris atlet-acara',len(utama),'atlet')
+
+# ---------- Eksport untuk app (pilihan) ----------
+if len(sys.argv)>4:
+    plan={'mula':START.isoformat(),'mingguPertandingan':COMP_WEEK,'deload':sorted(DELOAD),
+          'fasa':[{'nama':n,'dari':list(wk)[0],'hingga':list(wk)[-1]} for n,wk,_,_ in FASA],'program':{}}
+    for grp in ORDER:
+        for u in ('15','18'):
+            weeks=[]
+            for w in range(1,COMP_WEEK+1):
+                weeks.append([[s['hari'],s['kat'],s['sesi'],s['intens'],s['extra'],s['nota']] for s in sesi_minggu(grp,w,u)])
+            plan['program'][f'{grp} {u}']=weeks
+    open(sys.argv[4],'w').write('// Dijana oleh tools/build_program.py daripada program 40 minggu jurulatih. Jangan edit dengan tangan.\nconst PLAN = '+json.dumps(plan,ensure_ascii=False,separators=(',',':'))+';\n')
+    print('plan js written')

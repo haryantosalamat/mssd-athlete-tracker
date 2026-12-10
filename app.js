@@ -393,6 +393,72 @@ function paparanAtlet(pk) {
   };
 }
 
+// ---------- Program 2027 (daripada program-2027.js) ----------
+const HARI = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat'];
+function kumpulanAcara(nama) {
+  const n = nama.toLowerCase();
+  if (n.includes('berpagar')) return 'Lari Berpagar';
+  if (n.includes('jalan kaki')) return 'Jalan Kaki';
+  if (n.includes('berhalangan') || n.startsWith('3000')) return 'Jarak Jauh';
+  if (n.startsWith('800') || n.startsWith('1500')) return 'Jarak Sederhana';
+  for (const k of ['Lompat Jauh', 'Lompat Kijang', 'Lompat Tinggi', 'Lontar Peluru', 'Lempar Cakera', 'Rejam Lembing'])
+    if (n.includes(k.toLowerCase())) return k;
+  return 'Pecut';
+}
+const umurAtlet = (a) => a.kategori.endsWith('15') ? '15' : '18';
+function atletKumpulan(kump) {
+  return data.atlet.filter(a => !a.tamat && !a.ahli &&
+    a.acara.some(k => `${kumpulanAcara(cariAcara(k).acara)} ${umurAtlet(a)}` === kump));
+}
+function tarikhMinggu(w, hari = 0) {
+  const d = new Date(PLAN.mula + 'T00:00:00'); d.setDate(d.getDate() + (w - 1) * 7 + hari); return d;
+}
+const tglPendek = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+const fasaMinggu = (w) => PLAN.fasa.find(f => w >= f.dari && w <= f.hingga).nama + (PLAN.deload.includes(w) ? ' (pemulihan)' : '');
+
+function sediaPlan() {
+  if (typeof PLAN === 'undefined') return;
+  el('#plan-kumpulan').innerHTML = Object.keys(PLAN.program).map(k => {
+    const n = atletKumpulan(k).length;
+    return `<option value="${esc(k)}">${esc(k)} (${n} atlet)</option>`;
+  }).join('');
+  el('#plan-minggu').innerHTML = PLAN.program[Object.keys(PLAN.program)[0]].map((_, i) =>
+    `<option value="${i + 1}">Minggu ${i + 1} · ${tglPendek(tarikhMinggu(i + 1))}</option>`).join('');
+  // pilih minggu semasa secara automatik
+  const kini = Math.floor((new Date() - tarikhMinggu(1)) / (7 * 864e5)) + 1;
+  el('#plan-minggu').value = Math.min(Math.max(kini, 1), PLAN.mingguPertandingan);
+  el('#plan-kumpulan').onchange = el('#plan-minggu').onchange = paparPlan;
+  paparPlan();
+}
+
+function sesiPlan(kump, w) {
+  return PLAN.program[kump][w - 1].map(([hari, kat, sesi, intens, extra, nota]) => ({ hari, kat, sesi, intens, extra, nota }));
+}
+
+function paparPlan() {
+  const kump = el('#plan-kumpulan').value, w = +el('#plan-minggu').value;
+  const atlet = atletKumpulan(kump);
+  el('#plan-paparan').innerHTML = `
+    <div class="plan-fasa"><b>Minggu ${w}</b> · ${esc(fasaMinggu(w))} · ${tglPendek(tarikhMinggu(w))} hingga ${tglPendek(tarikhMinggu(w, 4))}</div>
+    ${sesiPlan(kump, w).map(s => `<div class="plan-sesi ${s.kat === 'Ujian' ? 'ujian' : ''}">
+      <b>${HARI[s.hari]} ${tglPendek(tarikhMinggu(w, s.hari))}</b> · ${esc(s.kat)} ${s.intens ? '· ' + esc(s.intens) : ''}
+      <div>${esc(s.sesi)}${s.extra ? ' · ' + esc(s.extra) : ''}</div>
+      ${s.nota ? `<small>${esc(s.nota)}</small>` : ''}
+    </div>`).join('')}
+    <p class="hint">Atlet: ${atlet.map(a => esc(a.nama)).join(', ') || 'tiada'}</p>
+    <button id="plan-guna" ${atlet.length ? '' : 'disabled'}>Sediakan minggu ini untuk dikongsi</button>`;
+  const btn = el('#plan-guna');
+  if (btn) btn.onclick = () => {
+    const tajuk = `${kump} · Minggu ${w} (${tglPendek(tarikhMinggu(w))})`;
+    data.program = data.program || [];
+    if (data.program.some(p => p.tajuk === tajuk)) { alert('Program minggu ini sudah ada dalam senarai di bawah.'); return; }
+    data.program.push({ id: id(), tajuk, atlet: atlet.map(a => a.id), ujian: '', dibuat: new Date().toISOString().slice(0, 10),
+      sesi: sesiPlan(kump, w).map(s => `${HARI[s.hari]} ${tglPendek(tarikhMinggu(w, s.hari))}: ${s.sesi}${s.extra ? ' (' + s.extra + ')' : ''}${s.intens && s.intens !== '—' ? ' @' + s.intens : ''}`) });
+    simpan();
+    alert('Program ditambah ke senarai di bawah. Tekan "Kongsi via WhatsApp" pada program itu.');
+  };
+}
+
 // ---------- Mula ----------
 const pilihanKategori = Object.entries(NAMA_KATEGORI).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 el('#tapis-kategori').innerHTML = '<option value="">Semua kategori</option>' + pilihanKategori;
@@ -401,5 +467,6 @@ el('#form-atlet [name=kategori]').onchange();
 el('#form-catat [name=tarikh]').value = new Date().toISOString().slice(0, 10);
 paparSasaran();
 paparSemua();
+sediaPlan();
 const pk = new URLSearchParams(location.search).get('p');
 if (pk) { try { paparanAtlet(nyahkod(pk)); } catch { alert('Pautan program rosak.'); } }

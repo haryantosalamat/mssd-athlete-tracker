@@ -63,3 +63,14 @@ textarea { font: inherit; padding: 10px; border-radius: 8px; border: 1px solid #
 .laporan { font-size: .85rem; border-top: 1px solid #eef1f5; padding: 4px 0; }
 #proses-laporan { margin-top: 8px; background: #0b5394; color: #fff; border: 0; width: 100%; }
 body.mod-atlet nav, body.mod-atlet footer { display: none; }
+
+/* Program 2027 */
+.plan-pilih { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.plan-fasa { font-size: .85rem; padding: 6px 10px; border-radius: 8px; background: #e8f0fb; margin: 8px 0; }
+.plan-sesi { background: #fff; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; }
+.plan-sesi b { color: #0b5394; }
+.plan-sesi.ujian { border-left: 5px solid #c62828; }
+.plan-sesi small { display: block; color: #5a6575; }
+.plan-pilih select { min-width: 0; width: 100%; }
+#plan-guna { width: 100%; background: #0b5394; color: #fff; border: 0; margin-bottom: 12px; }
+#plan-guna:disabled { background: #c8d0da; }
