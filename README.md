@@ -15,6 +15,7 @@ App ringkas untuk jurulatih olahraga sekolah menjejak atlet ke arah sasaran **10
 | `index.html` | Struktur halaman |
 | `style.css` | Rupa (warna, susun atur, mesra telefon) |
 | `app.js` | Logik: simpan data, kira rekod terbaik, bandingkan dengan sasaran |
+| `manifest.webmanifest`, `icons/` | Nama dan ikon app bila ditambah ke skrin utama telefon |
 
 ## Nota penting
 Data disimpan dalam pelayar pada peranti yang digunakan sahaja. Tekan **Muat turun data (backup)** dengan kerap.
@@ -30,3 +31,6 @@ python3 tools/parse.py buku.txt parsed.json
 python3 tools/build_seed.py parsed.json seed-mssd-2026.js
 ```
 Ia mengandungi 72 acara (kategori 15, 18 dan terbuka), keputusan emas 2026 sebagai sasaran, dan semua atlet SMK Arshad dengan keputusan mereka.
+
+## Ikon app
+Ikon (pelari dengan pingat emas) berada dalam `icons/`. Sumber asal ialah `icons/icon.svg`; fail PNG/ICO dijana daripadanya. Rujukan ikon ada dalam `index.html` (favicon, apple-touch-icon) dan `manifest.webmanifest` (Android). Jika ikon ditukar lagi, naikkan nombor `?v=` supaya telefon tidak guna ikon lama.
