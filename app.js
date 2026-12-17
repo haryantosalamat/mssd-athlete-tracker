@@ -32,6 +32,11 @@ function simpan() { localStorage.setItem(KUNCI, JSON.stringify(data)); paparSemu
 const el = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// Tarikh ikut waktu peranti. toISOString() guna UTC, jadi sebelum 8 pagi di Malaysia ia memberi tarikh semalam.
+function tarikhHariIni() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 const cariAcara = (key) => data.acara.find(a => a.key === key);
 const cariAtlet = (aid) => data.atlet.find(a => a.id === aid);
 const lebihBaik = (jenis, a, b) => jenis === 'masa' ? a < b : a > b;
@@ -256,7 +261,7 @@ el('#eksport').onclick = () => {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `mssd-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `mssd-backup-${tarikhHariIni()}.json`;
   a.click();
 };
 
@@ -281,14 +286,41 @@ el('#reset').onclick = () => {
 // Program dihantar sebagai pautan: data program dikod dalam alamat (?p=...), tiada pelayan diperlukan.
 const kod = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const nyahkod = (str) => JSON.parse(decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/')))));
-const pautanWA = (telefon, teks) => `https://wa.me/${(telefon || '').replace(/\D/g, '')}?text=${encodeURIComponent(teks)}`;
+// wa.me perlukan kod negara: 012-345 6789 -> 60123456789
+function kemasTelefon(t) {
+  const n = String(t || '').replace(/\D/g, '');
+  return n.startsWith('0') ? '6' + n : n;
+}
+const pautanWA = (telefon, teks) => `https://wa.me/${kemasTelefon(telefon)}?text=${encodeURIComponent(teks)}`;
 
 function isiBorangProgram() {
   el('#pilih-atlet-program').innerHTML = data.atlet.filter(a => !a.tamat && !a.ahli)
     .map(a => `<label><input type="checkbox" value="${esc(a.id)}"> ${esc(a.nama)} <small>(${esc(a.kategori)})</small></label>`).join('');
   el('#form-program [name=ujian]').innerHTML = '<option value="">Tiada ujian</option>' +
     data.acara.filter(a => !a.relay).map(a => `<option value="${esc(a.key)}">${esc(a.kategori)} · ${esc(a.acara)}</option>`).join('');
-  el('#form-program [name=telefon]').value = data.telefon || '';
+  el('#telefon-jurulatih').value = data.telefon || '';
+  el('#status-telefon').textContent = data.telefon ? `Laporan atlet akan dihantar ke +${kemasTelefon(data.telefon)}.`
+    : 'Belum diisi. Isi sebelum berkongsi program supaya laporan atlet terus sampai kepada anda.';
+}
+
+// Kotak keputusan untuk minggu ujian program 2027: [kunci acara | null, label, jenis].
+// Kunci null = jarak ujian berbeza daripada acara sebenar, jadi ia tidak boleh masuk sebagai rekod acara.
+function kotakUjian(a, kump) {
+  const acara = a.acara.map(cariAcara)
+    .filter(ac => ac && !ac.relay && ac.jenis !== 'mata' && `${kumpulanAcara(ac.acara)} ${umurAtlet(a)}` === kump);
+  if (kump.startsWith('Jalan Kaki')) return [[null, 'Jalan kaki 1 km', 'masa'], [null, 'Jalan kaki 2 km', 'masa']];
+  if (kump === 'Jarak Jauh 15') return [[null, 'Time trial 2 km', 'masa']];
+  if (kump === 'Jarak Jauh 18') {
+    const tiga = acara.find(ac => ac.acara === '3000 m');
+    return [[tiga ? tiga.key : null, 'Time trial 3 km', 'masa']];
+  }
+  return acara.map(ac => [ac.key, `${ac.kategori} ${ac.acara}`, ac.jenis]);
+}
+// Kumpulan bagi program minggu ujian, dibaca daripada tajuk "Pecut 15 · Minggu 4 (...)"
+function kumpulanUjian(pr) {
+  const m = typeof PLAN !== 'undefined' && pr.tajuk.match(/^(.+) · Minggu (\d+) \(/);
+  const minggu = m && PLAN.program[m[1]] && PLAN.program[m[1]][m[2] - 1];
+  return minggu && minggu.some(s => s[1] === 'Ujian') ? m[1] : null;
 }
 
 function pautanProgram(pr) {
@@ -296,6 +328,17 @@ function pautanProgram(pr) {
   const pakej = { i: pr.id, t: pr.tajuk, s: pr.sesi, w: data.telefon || '',
     u: ac ? { k: ac.key, n: `${ac.kategori} ${ac.acara}`, j: ac.jenis } : null,
     a: pr.atlet.map(aid => { const a = cariAtlet(aid); return a ? [a.id, a.nama] : null; }).filter(Boolean) };
+  const kump = kumpulanUjian(pr);
+  if (kump) {
+    pakej.x = []; pakej.e = {}; // x = senarai kotak, e = kotak bagi setiap atlet
+    pr.atlet.map(cariAtlet).filter(Boolean).forEach(a => {
+      pakej.e[a.id] = kotakUjian(a, kump).map(k => {
+        let i = pakej.x.findIndex(y => y[0] === k[0] && y[1] === k[1]);
+        if (i < 0) i = pakej.x.push(k) - 1;
+        return i;
+      });
+    });
+  }
   return location.origin + location.pathname + '?p=' + kod(pakej);
 }
 
@@ -308,12 +351,12 @@ function paparProgram() {
       <summary><div><b>${esc(pr.tajuk)}</b><small>${pr.atlet.length} atlet · ${pr.sesi.length} sesi · ${laporan.length} laporan</small></div></summary>
       <ol>${pr.sesi.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
       <div class="actions">
-        <a class="btn-wa" target="_blank" href="${pautanWA('', `Program latihan: ${pr.tajuk}\nBuka pautan ini, pilih nama anda, dan hantar laporan selepas selesai:\n${pautanProgram(pr)}`)}">Kongsi via WhatsApp</a>
+        <a class="btn-wa" data-kongsi target="_blank" href="${pautanWA('', `Program latihan: ${pr.tajuk}\nBuka pautan ini, pilih nama anda, dan hantar laporan selepas selesai:\n${pautanProgram(pr)}`)}">Kongsi via WhatsApp</a>
         <button data-salin-program="${esc(pr.id)}">Salin pautan</button>
         <button class="del" data-del-program="${esc(pr.id)}">Padam</button>
       </div>
       <h3 class="hint">Laporan diterima</h3>
-      ${laporan.map(l => { const a = cariAtlet(l.atletId); return `<div class="laporan"><b>${esc(a ? a.nama : l.atletId)}</b> · ${esc(l.tarikh)} · ${l.siap.length}/${pr.sesi.length} sesi${l.nota ? ' · ' + esc(l.nota) : ''}</div>`; }).join('') || '<p class="hint">Belum ada laporan.</p>'}
+      ${laporan.map(l => { const a = cariAtlet(l.atletId); return `<div class="laporan"><b>${esc(a ? a.nama : l.atletId)}</b> · ${esc(l.tarikh)} · ${l.siap.length}/${pr.sesi.length} sesi${(l.ujian || []).map(([n, j, v]) => ' · ' + esc(n) + ': ' + format(v, j)).join('')}${l.nota ? ' · ' + esc(l.nota) : ''}</div>`; }).join('') || '<p class="hint">Belum ada laporan.</p>'}
     </details>`;
   }).join('') || '<p class="hint">Belum ada program.</p>';
 }
@@ -323,16 +366,17 @@ el('#form-program').onsubmit = (e) => {
   const f = new FormData(e.target);
   const atlet = [...document.querySelectorAll('#pilih-atlet-program input:checked')].map(x => x.value);
   if (!atlet.length) { alert('Pilih sekurang-kurangnya seorang atlet.'); return; }
-  data.telefon = f.get('telefon').trim();
   data.program = data.program || [];
   data.program.push({ id: id(), tajuk: f.get('tajuk').trim(), sesi: f.get('sesi').split('\n').map(x => x.trim()).filter(Boolean),
-    ujian: f.get('ujian'), atlet, dibuat: new Date().toISOString().slice(0, 10) });
+    ujian: f.get('ujian'), atlet, dibuat: tarikhHariIni() });
   e.target.reset(); el('#buat-program').open = false;
   simpan();
 };
 
 document.addEventListener('click', async (e) => {
   const t = e.target.dataset;
+  if (('kongsi' in t || t.salinProgram) && !data.telefon &&
+    !confirm('Nombor WhatsApp jurulatih belum diisi, jadi atlet perlu pilih sendiri penerima laporan. Kongsi juga?')) { e.preventDefault(); return; }
   if (t.salinProgram) {
     await navigator.clipboard.writeText(pautanProgram(data.program.find(p => p.id === t.salinProgram)));
     e.target.textContent = 'Disalin!';
@@ -341,6 +385,13 @@ document.addEventListener('click', async (e) => {
     data.program = data.program.filter(p => p.id !== t.delProgram); simpan();
   }
 });
+
+el('#telefon-jurulatih').onchange = (e) => {
+  const n = kemasTelefon(e.target.value);
+  if (n && (n.length < 10 || n.length > 15)) { alert('Nombor tidak lengkap. Contoh: 012-345 6789'); e.target.value = data.telefon || ''; return; }
+  data.telefon = n;
+  simpan();
+};
 
 // Laporan daripada atlet mengandungi baris "KOD:xxxx"
 el('#proses-laporan').onclick = () => {
@@ -353,7 +404,14 @@ el('#proses-laporan').onclick = () => {
   if (data.laporan.some(l => l.id === r.id)) { alert('Laporan ini sudah dimasukkan.'); return; }
   const a = cariAtlet(r.a);
   if (!a) { alert('Atlet dalam laporan tidak dijumpai dalam app ini.'); return; }
-  data.laporan.push({ id: r.id, program: r.p, atletId: r.a, tarikh: r.d, siap: r.s, nota: r.n });
+  const keputusan = (Array.isArray(r.k) ? r.k : []).filter(k => typeof k[3] === 'number');
+  const ujian = keputusan.map(([, n, j, v]) => [n, j, v]);
+  keputusan.forEach(([key, , , v], i) => {
+    if (!key || !cariAcara(key)) return;
+    if (!a.acara.includes(key)) a.acara.push(key);
+    data.catatan.push({ id: `lap-${r.id}-${i}`, atletId: r.a, acara: key, tarikh: r.d, nilai: v, nota: 'Ujian' + (r.n ? ': ' + r.n : '') });
+  });
+  data.laporan.push({ id: r.id, program: r.p, atletId: r.a, tarikh: r.d, siap: r.s, nota: r.n, ujian });
   if (r.u && r.v != null && cariAcara(r.u)) {
     if (!a.acara.includes(r.u)) a.acara.push(r.u);
     data.catatan.push({ id: 'lap-' + r.id, atletId: r.a, acara: r.u, tarikh: r.d, nilai: r.v, nota: 'Laporan atlet' + (r.n ? ': ' + r.n : '') });
@@ -374,9 +432,16 @@ function paparanAtlet(pk) {
     <p class="hint">Tandakan sesi yang sudah selesai:</p>
     ${pk.s.map((x, i) => `<label class="sesi"><input type="checkbox" data-sesi="${i}"> <span>${esc(x)}</span></label>`).join('')}
     ${pk.u ? `<p class="hint">Keputusan ujian ${esc(pk.u.n)} (${pk.u.j === 'masa' ? 'masa, contoh 12.45 atau 2:20.5' : 'jarak dalam meter'}):</p><input id="pa-nilai">` : ''}
+    <div id="pa-ujian"></div>
     <p class="hint">Nota (rasa penat, sakit, dll):</p>
     <textarea id="pa-nota" rows="2"></textarea>
     <p><button class="btn-wa" id="pa-hantar">Hantar laporan kepada jurulatih</button></p>`;
+  const kotak = () => ((pk.e || {})[el('#pa-nama').value] || []).map(i => pk.x[i]);
+  el('#pa-nama').onchange = () => {
+    const ks = kotak();
+    el('#pa-ujian').innerHTML = ks.length ? '<p class="hint">Keputusan ujian (biar kosong jika tidak buat):</p>' +
+      ks.map(([, n, j], i) => `<label class="kotak-ujian">${esc(n)}<input data-ujian="${i}" placeholder="${j === 'masa' ? 'masa, contoh 12.45 atau 2:20.5' : 'jarak terbaik dalam meter, contoh 4.85'}"></label>`).join('') : '';
+  };
   el('#pa-hantar').onclick = () => {
     const aid = el('#pa-nama').value;
     if (!aid) { alert('Pilih nama anda dahulu.'); return; }
@@ -384,10 +449,18 @@ function paparanAtlet(pk) {
     const siap = [...document.querySelectorAll('[data-sesi]:checked')].map(x => +x.dataset.sesi);
     const nilai = pk.u ? baca(el('#pa-nilai').value || '') : null;
     const nota = el('#pa-nota').value.trim();
-    const r = { id: id(), p: pk.i, a: aid, d: new Date().toISOString().slice(0, 10), s: siap, n: nota, u: pk.u && pk.u.k, v: nilai };
+    const k = [];
+    for (const [i, [key, n, j]] of kotak().entries()) {
+      const t = el(`[data-ujian="${i}"]`).value.trim();
+      if (!t) continue;
+      const v = baca(t);
+      if (v == null || v <= 0) { alert(`Keputusan ${n} tidak sah. Contoh: ${j === 'masa' ? '12.45 atau 2:20.5' : '4.85'}`); return; }
+      k.push([key, n, j, v]);
+    }
+    const r = { id: id(), p: pk.i, a: aid, d: tarikhHariIni(), s: siap, n: nota, u: pk.u && pk.u.k, v: nilai, k };
     const teks = `Laporan latihan: ${pk.t}\nNama: ${nama}\nSesi siap: ${siap.length}/${pk.s.length}\n` +
       pk.s.map((x, i) => `${siap.includes(i) ? '✅' : '⬜'} ${x}`).join('\n') +
-      (nilai != null ? `\nUjian ${pk.u.n}: ${format(nilai, pk.u.j)}` : '') + (nota ? `\nNota: ${nota}` : '') +
+      (nilai != null ? `\nUjian ${pk.u.n}: ${format(nilai, pk.u.j)}` : '') + k.map(([, n, j, v]) => `\nUjian ${n}: ${format(v, j)}`).join('') + (nota ? `\nNota: ${nota}` : '') +
       `\n\nKOD:${kod(r)}`;
     location.href = pautanWA(pk.w, teks);
   };
@@ -443,7 +516,7 @@ function paparPlan() {
     ${sesiPlan(kump, w).map(s => `<div class="plan-sesi ${s.kat === 'Ujian' ? 'ujian' : ''}">
       <b>${HARI[s.hari]} ${tglPendek(tarikhMinggu(w, s.hari))}</b> · ${esc(s.kat)} ${s.intens ? '· ' + esc(s.intens) : ''}
       <div>${esc(s.sesi)}${s.extra ? ' · ' + esc(s.extra) : ''}</div>
-      ${s.nota ? `<small>${esc(s.nota)}</small>` : ''}
+      ${s.nota ? `<small>${esc(s.kat === 'Ujian' ? 'Atlet isi keputusan melalui pautan program, atau catat sendiri dalam tab Catat.' : s.nota)}</small>` : ''}
     </div>`).join('')}
     <p class="hint">Atlet: ${atlet.map(a => esc(a.nama)).join(', ') || 'tiada'}</p>
     <button id="plan-guna" ${atlet.length ? '' : 'disabled'}>Sediakan minggu ini untuk dikongsi</button>`;
@@ -452,7 +525,7 @@ function paparPlan() {
     const tajuk = `${kump} · Minggu ${w} (${tglPendek(tarikhMinggu(w))})`;
     data.program = data.program || [];
     if (data.program.some(p => p.tajuk === tajuk)) { alert('Program minggu ini sudah ada dalam senarai di bawah.'); return; }
-    data.program.push({ id: id(), tajuk, atlet: atlet.map(a => a.id), ujian: '', dibuat: new Date().toISOString().slice(0, 10),
+    data.program.push({ id: id(), tajuk, atlet: atlet.map(a => a.id), ujian: '', dibuat: tarikhHariIni(),
       sesi: sesiPlan(kump, w).map(s => `${HARI[s.hari]} ${tglPendek(tarikhMinggu(w, s.hari))}: ${s.sesi}${s.extra ? ' (' + s.extra + ')' : ''}${s.intens && s.intens !== '—' ? ' @' + s.intens : ''}`) });
     simpan();
     alert('Program ditambah ke senarai di bawah. Tekan "Kongsi via WhatsApp" pada program itu.');
@@ -464,7 +537,7 @@ const pilihanKategori = Object.entries(NAMA_KATEGORI).map(([k, v]) => `<option v
 el('#tapis-kategori').innerHTML = '<option value="">Semua kategori</option>' + pilihanKategori;
 el('#form-atlet [name=kategori]').innerHTML = pilihanKategori;
 el('#form-atlet [name=kategori]').onchange();
-el('#form-catat [name=tarikh]').value = new Date().toISOString().slice(0, 10);
+el('#form-catat [name=tarikh]').value = tarikhHariIni();
 paparSasaran();
 paparSemua();
 sediaPlan();

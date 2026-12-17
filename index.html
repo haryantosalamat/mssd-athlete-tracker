@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Penjejak Atlet SMK Arshad · MSSD Kota Belud</title>
-  <link rel="stylesheet" href="style.css?v=202612100110">
+  <link rel="stylesheet" href="style.css?v=202612172200">
 </head>
 <body>
   <header>
@@ -67,6 +67,11 @@
     </section>
     <!-- Tab: program latihan -->
     <section id="program" class="tab">
+      <div class="card flat tetapan">
+        <label for="telefon-jurulatih"><b>No. WhatsApp jurulatih</b></label>
+        <input id="telefon-jurulatih" type="tel" placeholder="Contoh: 012-345 6789">
+        <small id="status-telefon"></small>
+      </div>
       <h2>Program 2027 (1 Feb hingga MSSD Jun)</h2>
       <div class="plan-pilih">
         <select id="plan-kumpulan"></select>
@@ -83,7 +88,6 @@
           <textarea name="sesi" rows="5" placeholder="Isnin: Pemanasan 15 min, 6 x 60m pecut, rehat 2 min&#10;Rabu: 4 x 150m pada 80%&#10;Jumaat: Ujian masa 100m" required></textarea>
           <label class="hint">Acara ujian (atlet catat masa / jarak di sini)</label>
           <select name="ujian"><option value="">Tiada ujian</option></select>
-          <input name="telefon" placeholder="No. WhatsApp jurulatih, contoh 60123456789">
           <button type="submit">Simpan program</button>
         </form>
       </details>
@@ -105,8 +109,8 @@
     <button id="reset" class="secondary">Set semula ke data MSSD 2026</button>
   </footer>
 
-  <script src="seed-mssd-2026.js?v=202612100110"></script>
-  <script src="program-2027.js?v=202612100110"></script>
-  <script src="app.js?v=202612100110"></script>
+  <script src="seed-mssd-2026.js?v=202612172200"></script>
+  <script src="program-2027.js?v=202612172200"></script>
+  <script src="app.js?v=202612172200"></script>
 </body>
 </html>

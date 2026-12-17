@@ -74,3 +74,10 @@ body.mod-atlet nav, body.mod-atlet footer { display: none; }
 .plan-pilih select { min-width: 0; width: 100%; }
 #plan-guna { width: 100%; background: #0b5394; color: #fff; border: 0; margin-bottom: 12px; }
 #plan-guna:disabled { background: #c8d0da; }
+
+/* Tetapan telefon & kotak ujian */
+.card.tetapan { display: block; }
+.tetapan input { width: 100%; margin: 6px 0; }
+.kotak-ujian { display: block; margin-bottom: 8px; }
+.kotak-ujian input { width: 100%; }
+#pa-nama { width: 100%; }
