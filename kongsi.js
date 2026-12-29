@@ -119,6 +119,7 @@ function gabungSertai(tempatan, pasukan, dipadam) {
 // ---------- Hubungan dengan Google Sheet ----------
 let kongsi = null; // { u: alamat, k: kod, nama, versi, asas }
 try { kongsi = JSON.parse(localStorage.getItem(KUNCI_KONGSI)); } catch {}
+let masaSemak = null; // kali terakhir data pasukan berjaya disemak
 let sedangSegerak = false, perluUlang = false, ralatKongsi = '', paparTertunda = false, pemasa = null;
 
 async function panggil(u, badan) {
@@ -156,6 +157,7 @@ async function segerak() {
     if (berubah) data = dariRekod(gabung, data);
     simpanKongsi();
     ralatKongsi = '';
+    masaSemak = new Date();
     if (berubah) paparDataBaharu();
   } catch (e) {
     ralatKongsi = !e.pelayan ? 'talian' : e.message === 'kod' ? 'kod' : e.message;
@@ -229,7 +231,7 @@ function paparStatusKongsi() {
     : ralatKongsi === 'talian' ? ['ralat', `Tidak dapat berhubung.${n ? ` ${n} perubahan disimpan pada telefon ini dan akan dihantar nanti` : ' Akan dicuba semula'}`]
     : ralatKongsi ? ['ralat', 'Data belum dihantar: ' + ralatKongsi]
     : n ? ['', `Menghantar ${n} perubahan...`]
-    : ['ok', '✓ Dikongsi dengan pasukan'];
+    : ['ok', '✓ Dikongsi dengan pasukan' + (masaSemak ? ` · disemak ${String(masaSemak.getHours()).padStart(2, '0')}:${String(masaSemak.getMinutes()).padStart(2, '0')}` : '')];
   s.className = kelas;
   s.textContent = teks;
 }

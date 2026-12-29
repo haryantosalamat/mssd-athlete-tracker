@@ -83,7 +83,7 @@ const srv = http.createServer((q, s) => {
   await A.click('#kg-sedia button');
   await A.waitForSelector('#kg-salin');
   if (foto) await A.screenshot({ path: foto + '/3-jemput.png' });
-  assert(helaian.length > 200); assert.equal(await A.textContent('#status-kongsi'), '✓ Dikongsi dengan pasukan');
+  assert(helaian.length > 200); assert.match(await A.textContent('#status-kongsi'), /^✓ Dikongsi dengan pasukan · disemak \d\d:\d\d$/);
   lulus('ketua memulakan perkongsian, semua data dihantar');
 
   // B ada catatan sendiri, dan atlet baharu yang sama nama dengan A
@@ -151,6 +151,14 @@ const srv = http.createServer((q, s) => {
   await B.click('#status-kongsi'); assert.match(await B.textContent('#senarai-catatan'), /3\.40m/);
   if (foto) await B.screenshot({ path: foto + '/5-catat.png' });
   lulus('data baharu tidak mengganggu guru yang sedang menaip');
+
+  // Catatan yang tidak memecahkan rekod tetap kelihatan pada telefon guru lain
+  await A.evaluate(() => document.querySelector('[data-tab=emas]').click());
+  await catat(B, '1.10'); await seg(B); await A.evaluate(() => document.querySelector('[data-tab=emas]').click()); await seg(A);
+  assert.match(await A.textContent('#terkini .row'), /oleh Cikgu B[^]*1\.10m[^]*terbaik 3\.40m/);
+  assert.match(await A.textContent('#senarai-catatan .card'), /1\.10m/);
+  if (foto) await A.screenshot({ path: foto + '/6-terkini.png' });
+  lulus('catatan terbaru guru lain kelihatan walaupun bukan rekod terbaik');
 
   // Pulihkan backup menambah sahaja; kod salah ditolak
   const n1 = helaian.length;
