@@ -11,13 +11,14 @@
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=202612291200">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=202612291200">
   <link rel="manifest" href="manifest.webmanifest?v=202612291200">
-  <link rel="stylesheet" href="style.css?v=202612172200">
+  <link rel="stylesheet" href="style.css?v=202612291300">
 </head>
 <body>
   <header>
     <h1>Jalan ke 10 Emas</h1>
     <p>SMK Arshad · MSSD Kota Belud 2027</p>
   </header>
+  <button id="status-kongsi" type="button"></button>
 
   <nav>
     <button data-tab="emas" class="active">Peluang Emas</button>
@@ -106,6 +107,9 @@
       <button id="proses-laporan">Masukkan laporan</button>
     </section>
 
+    <!-- Kongsi data dengan guru lain (dibuka melalui bar status) -->
+    <section id="kongsi" class="tab"></section>
+
     <!-- Paparan atlet (dibuka melalui pautan program) -->
     <section id="paparan-atlet" class="tab"></section>
   </main>
@@ -118,6 +122,7 @@
 
   <script src="seed-mssd-2026.js?v=202612172200"></script>
   <script src="program-2027.js?v=202612172200"></script>
-  <script src="app.js?v=202612172200"></script>
+  <script src="app.js?v=202612291300"></script>
+  <script src="kongsi.js?v=202612291300"></script>
 </body>
 </html>
