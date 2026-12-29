@@ -81,3 +81,19 @@ body.mod-atlet nav, body.mod-atlet footer { display: none; }
 .kotak-ujian { display: block; margin-bottom: 8px; }
 .kotak-ujian input { width: 100%; }
 #pa-nama { width: 100%; }
+
+/* Kongsi data */
+#status-kongsi { display: block; width: 100%; border: 0; border-radius: 0; padding: 8px 12px; font-size: .85rem; background: #e8f0fb; color: #0b5394; cursor: pointer; }
+#status-kongsi.ok { background: #e3f3e4; color: #1b5e20; }
+#status-kongsi.ralat { background: #fde7e7; color: #8e1b1b; }
+#status-kongsi.baharu { background: #fff6d6; color: #7a5b00; font-weight: 600; }
+body.mod-atlet #status-kongsi { display: none; }
+#kongsi button { background: #0b5394; color: #fff; border: 0; cursor: pointer; }
+#kongsi button:disabled { background: #c8d0da; }
+#kongsi .btn-wa { text-decoration: none; }
+#kongsi li { margin-bottom: 10px; }
+#kongsi ol { padding-left: 20px; }
+#kongsi .kg-lain { margin-top: 20px; }
+#kongsi .kg-henti { background: #fff; color: #b00020; border: 1px solid #b00020; margin-top: 12px; }
+.kg-ralat { color: #b00020; margin: 0; font-size: .9rem; }
+#kg-skrip { font-family: monospace; font-size: .75rem; margin: 6px 0; }

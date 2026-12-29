@@ -1,7 +1,8 @@
 // ============================================================
 // Penjejak Atlet SMK Arshad untuk MSSD Kota Belud
 // Data awal: seed-mssd-2026.js (keputusan MSSD 2026).
-// Data disimpan dalam pelayar (localStorage) pada peranti ini.
+// Data disimpan dalam pelayar (localStorage) pada peranti ini,
+// dan dikongsi antara guru melalui kongsi.js jika diaktifkan.
 // ============================================================
 
 const SASARAN_EMAS = 10;
@@ -26,7 +27,7 @@ function muat() {
   return dataAsal();
 }
 let data = muat();
-function simpan() { localStorage.setItem(KUNCI, JSON.stringify(data)); paparSemua(); }
+function simpan() { localStorage.setItem(KUNCI, JSON.stringify(data)); paparSemua(); dataDisimpan(); }
 
 // ---------- Fungsi bantu ----------
 const el = (sel) => document.querySelector(sel);
@@ -165,8 +166,10 @@ function isiPilihanCatat() {
 }
 function isiAcaraCatat() {
   const a = cariAtlet(el('#form-catat [name=atlet]').value);
-  el('#form-catat [name=acara]').innerHTML = (a ? a.acara : [])
+  const sel = el('#form-catat [name=acara]'), dulu = sel.value;
+  sel.innerHTML = (a ? a.acara : [])
     .map(k => `<option value="${esc(k)}">${esc(cariAcara(k).acara)}</option>`).join('');
+  if (a && a.acara.includes(dulu)) sel.value = dulu;
 }
 function paparCatatan() {
   const senarai = [...data.catatan].sort((a, b) => b.tarikh.localeCompare(a.tarikh)).slice(0, 40);
@@ -175,7 +178,7 @@ function paparCatatan() {
     if (!a || !ac) return '';
     return `<div class="card flat">
       <div><b>${esc(a.nama)}</b> ${format(c.nilai, ac.jenis)}
-        <small>${esc(c.tarikh)} · ${esc(ac.kategori)} ${esc(ac.acara)}${c.nota ? ' · ' + esc(c.nota) : ''}</small></div>
+        <small>${esc(c.tarikh)} · ${esc(ac.kategori)} ${esc(ac.acara)}${c.nota ? ' · ' + esc(c.nota) : ''}${c.oleh ? ' · oleh ' + esc(c.oleh) : ''}</small></div>
       <button class="del" data-del-catatan="${esc(c.id)}" title="Padam">✕</button>
     </div>`;
   }).join('');
@@ -227,19 +230,21 @@ el('#form-catat').onsubmit = (e) => {
   const f = new FormData(e.target);
   const nilai = baca(f.get('nilai'));
   if (nilai == null) { alert('Nilai tidak sah. Contoh: 11.45 atau 2:17.81'); return; }
-  data.catatan.push({ id: id(), atletId: f.get('atlet'), acara: f.get('acara'), tarikh: f.get('tarikh'), nilai, nota: f.get('nota').trim() });
+  if (!cariAtlet(f.get('atlet'))) { alert('Atlet ini sudah dipadam oleh guru lain.'); paparSemua(); return; }
+  data.catatan.push({ id: id(), atletId: f.get('atlet'), acara: f.get('acara'), tarikh: f.get('tarikh'), nilai, nota: f.get('nota').trim(),
+    ...(kongsi ? { oleh: kongsi.nama } : {}) });
   e.target.nilai.value = ''; e.target.nota.value = '';
   simpan();
 };
 
 document.addEventListener('click', (e) => {
   const da = e.target.dataset.delAtlet, dc = e.target.dataset.delCatatan;
-  if (da && confirm('Padam atlet ini dan semua catatannya?')) {
+  if (da && confirm('Padam atlet ini dan semua catatannya?' + (kongsi ? ' Ia akan dipadam untuk semua guru.' : ''))) {
     data.atlet = data.atlet.filter(a => a.id !== da);
     data.catatan = data.catatan.filter(c => c.atletId !== da);
     simpan();
   }
-  if (dc && confirm('Padam catatan ini?')) {
+  if (dc && confirm('Padam catatan ini?' + (kongsi ? ' Ia akan dipadam untuk semua guru.' : ''))) {
     data.catatan = data.catatan.filter(c => c.id !== dc);
     simpan();
   }
@@ -247,6 +252,8 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('change', (e) => {
   const t = e.target.dataset;
+  const aid = t.tambahAcara || t.kategori || t.tamat;
+  if (aid && !cariAtlet(aid)) { alert('Atlet ini sudah dipadam oleh guru lain.'); paparSemua(); return; }
   if (t.tambahAcara && e.target.value) { cariAtlet(t.tambahAcara).acara.push(e.target.value); simpan(); }
   if (t.kategori) { cariAtlet(t.kategori).kategori = e.target.value; simpan(); }
   if (t.tamat) { cariAtlet(t.tamat).tamat = e.target.checked; simpan(); }
@@ -271,12 +278,17 @@ el('#import').onchange = async (e) => {
   try {
     const d = JSON.parse(await file.text());
     if (!Array.isArray(d.atlet) || !Array.isArray(d.catatan) || !Array.isArray(d.acara)) throw new Error();
-    if (confirm('Ganti semua data sekarang dengan backup ini?')) { data = d; simpan(); paparSasaran(); }
+    if (kongsi) {
+      if (confirm('Tambah rekod yang hilang daripada backup ini untuk semua guru? Data yang ada sekarang tidak akan diubah.')) {
+        const n = pulihkanKongsi(d); simpan(); paparSasaran(); alert(`${n} rekod ditambah.`);
+      }
+    } else if (confirm('Ganti semua data sekarang dengan backup ini?')) { data = d; simpan(); paparSasaran(); }
   } catch { alert('Fail backup tidak sah.'); }
   e.target.value = '';
 };
 
 el('#reset').onclick = () => {
+  if (kongsi) { alert('Data ini dikongsi dengan guru lain, jadi ia tidak boleh diset semula. Berhenti berkongsi pada telefon ini dahulu.'); return; }
   if (confirm('Buang semua catatan latihan dan kembali ke data asal MSSD 2026? Muat turun backup dahulu jika perlu.')) {
     data = dataAsal(); simpan(); paparSasaran();
   }
@@ -381,7 +393,7 @@ document.addEventListener('click', async (e) => {
     await navigator.clipboard.writeText(pautanProgram(data.program.find(p => p.id === t.salinProgram)));
     e.target.textContent = 'Disalin!';
   }
-  if (t.delProgram && confirm('Padam program ini?')) {
+  if (t.delProgram && confirm('Padam program ini?' + (kongsi ? ' Ia akan dipadam untuk semua guru.' : ''))) {
     data.program = data.program.filter(p => p.id !== t.delProgram); simpan();
   }
 });
