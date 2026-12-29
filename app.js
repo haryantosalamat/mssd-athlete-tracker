@@ -90,7 +90,21 @@ function analisisAcara() {
   });
 }
 
+// Catatan terbaru yang dimasukkan oleh mana-mana guru. Senarai acara di bawahnya hanya menunjukkan rekod TERBAIK,
+// jadi catatan yang tidak memecahkan rekod atlet hanya kelihatan di sini dan dalam tab Catat.
+function paparTerkini() {
+  const baris = data.catatan.filter(c => !c.id.startsWith('m26-')).slice(-5).reverse().map(c => {
+    const a = cariAtlet(c.atletId), ac = cariAcara(c.acara);
+    if (!a || !ac) return '';
+    const best = terbaik(a.id, ac.key);
+    return `<div class="row"><span>${esc(a.nama)} <small>${esc(ac.kategori)} ${esc(ac.acara)} · ${esc(c.tarikh)}${c.oleh ? ' · oleh ' + esc(c.oleh) : ''}</small></span>
+      <span class="nilai">${format(c.nilai, ac.jenis)}<small>${best.id === c.id ? 'terbaik' : 'terbaik ' + format(best.nilai, ac.jenis)}</small></span></div>`;
+  }).join('');
+  el('#terkini').innerHTML = baris ? `<div class="card terkini"><b>Kemas kini terkini</b>${baris}</div>` : '';
+}
+
 function paparEmas() {
+  paparTerkini();
   const semua = analisisAcara();
   const capai = semua.filter(x => x.jurang != null && x.jurang <= 0).length;
   const dekat = semua.filter(x => x.jurang != null && x.jurang > 0 && x.jurang <= 3).length;
@@ -172,7 +186,8 @@ function isiAcaraCatat() {
   if (a && a.acara.includes(dulu)) sel.value = dulu;
 }
 function paparCatatan() {
-  const senarai = [...data.catatan].sort((a, b) => b.tarikh.localeCompare(a.tarikh)).slice(0, 40);
+  // Tarikh sama: yang paling baru dimasukkan di atas
+  const senarai = [...data.catatan].reverse().sort((a, b) => b.tarikh.localeCompare(a.tarikh)).slice(0, 40);
   el('#senarai-catatan').innerHTML = senarai.map(c => {
     const a = cariAtlet(c.atletId), ac = cariAcara(c.acara);
     if (!a || !ac) return '';

@@ -97,3 +97,6 @@ body.mod-atlet #status-kongsi { display: none; }
 #kongsi .kg-henti { background: #fff; color: #b00020; border: 1px solid #b00020; margin-top: 12px; }
 .kg-ralat { color: #b00020; margin: 0; font-size: .9rem; }
 #kg-skrip { font-family: monospace; font-size: .75rem; margin: 6px 0; }
+.card.terkini { display: block; }
+.terkini .nilai { text-align: right; white-space: nowrap; font-weight: 600; }
+.terkini .nilai small { font-weight: 400; }
