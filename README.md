@@ -4,6 +4,7 @@ App ringkas untuk jurulatih olahraga sekolah menjejak atlet ke arah sasaran **10
 
 ## Fungsi
 - **Atlet**: senarai atlet mengikut kategori (L/P 12, 15, 18) dan acara.
+- **Rekod atlet**: tekan nama atlet untuk melihat semua rekodnya mengikut acara, terbaru di atas.
 - **Catat**: rekod masa atau jarak setiap percubaan latihan.
 - **Sasaran**: masukkan keputusan pemenang emas MSSD tahun lepas.
 - **Peluang Emas**: rekod terbaik setiap atlet berbanding standard emas, dan berapa acara sudah capai standard.
@@ -46,4 +47,4 @@ Tekan bar status di bawah tajuk app. Ketua menyediakan Google Sheet sekali sahaj
 - Rekod yang dipadam ditanda `ya` dalam lajur `dipadam` pada Google Sheet, jadi isinya masih ada di situ.
 - **Repo ini awam: jangan sesekali commit kod pasukan, pautan jemputan atau alamat Web app.**
 
-Jalankan ujian: `node tests/kongsi.test.js` (perlukan Playwright).
+Jalankan ujian: `node tests/kongsi.test.js` dan `node tests/rekod.test.js` (perlukan Playwright).

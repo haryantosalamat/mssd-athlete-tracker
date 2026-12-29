@@ -97,7 +97,7 @@ function paparTerkini() {
     const a = cariAtlet(c.atletId), ac = cariAcara(c.acara);
     if (!a || !ac) return '';
     const best = terbaik(a.id, ac.key);
-    return `<div class="row"><span>${esc(a.nama)} <small>${esc(ac.kategori)} ${esc(ac.acara)} · ${esc(c.tarikh)}${c.oleh ? ' · oleh ' + esc(c.oleh) : ''}</small></span>
+    return `<div class="row"><span>${butangNama(a)} <small>${esc(ac.kategori)} ${esc(ac.acara)} · ${esc(c.tarikh)}${c.oleh ? ' · oleh ' + esc(c.oleh) : ''}</small></span>
       <span class="nilai">${format(c.nilai, ac.jenis)}<small>${best.id === c.id ? 'terbaik' : 'terbaik ' + format(best.nilai, ac.jenis)}</small></span></div>`;
   }).join('');
   el('#terkini').innerHTML = baris ? `<div class="card terkini"><b>Kemas kini terkini</b>${baris}</div>` : '';
@@ -132,29 +132,69 @@ function paparEmas() {
     return `<details class="card ${kelas}">
       <summary>
         <div><b>${esc(ac.kategori)} · ${esc(ac.acara)}</b>
-          <small>${top ? esc(top.a.nama) + ': ' + format(top.best.nilai, ac.jenis) : '-'} · sasaran ${format(sasaranFor(ac), ac.jenis)}</small></div>
+          <small>${top ? butangNama(top.a) + ' ' + format(top.best.nilai, ac.jenis) : '-'} · sasaran ${format(sasaranFor(ac), ac.jenis)}</small></div>
         <span class="badge">${status}</span>
       </summary>
       <p class="hint">${pemenang}${ac.rekodMSSD ? ' · Rekod MSSD: ' + esc(ac.rekodMSSD) : ''}</p>
-      ${calon.map(c => `<div class="row"><span>${esc(c.a.nama)}</span><span>${format(c.best.nilai, ac.jenis)}</span></div>`).join('') || '<p class="hint">Belum ada atlet SMK Arshad dalam acara ini.</p>'}
+      ${calon.map(c => `<div class="row"><span>${butangNama(c.a)}</span><span>${format(c.best.nilai, ac.jenis)}</span></div>`).join('') || '<p class="hint">Belum ada atlet SMK Arshad dalam acara ini.</p>'}
     </details>`;
   }).join('');
 }
+
+// ---------- Paparan: semua rekod seorang atlet ----------
+const butangNama = (a) => `<button type="button" class="nama-atlet" data-rekod="${esc(a.id)}">${esc(a.nama)}</button>`;
+// Nota daripada buku keputusan mengandungi syarat kelayakan yang tidak berguna di sini
+const kemasNota = (n) => String(n || '').replace(/\s+\d+ tempat teratas \(q\) dan/, '');
+
+// Setiap catatan disimpan berasingan dalam data.catatan; di sini semuanya dikumpul mengikut acara, terbaru di atas.
+function rekodAtlet(a) {
+  const punya = data.catatan.filter(c => c.atletId === a.id && cariAcara(c.acara));
+  const kump = [...new Set([...a.acara, ...punya.map(c => c.acara)])].map(cariAcara).filter(Boolean).map(ac => {
+    const best = terbaik(a.id, ac.key);
+    return { tajuk: `${ac.acara} (${ac.kategori})`, rekod: punya.filter(c => c.acara === ac.key)
+      .map(c => ({ tarikh: c.tarikh, teks: format(c.nilai, ac.jenis), nota: kemasNota(c.nota), oleh: c.oleh, terbaik: c.id === best.id })) };
+  });
+  // Ujian jarak lain (contoh jalan kaki 1 km) tiada acara sepadan, jadi ia hanya ada dalam laporan atlet
+  const lain = (data.laporan || []).filter(l => l.atletId === a.id).flatMap(l => (l.ujian || [])
+    .filter(([n], i) => !data.catatan.some(c => c.id === `lap-${l.id}-${i}`) && !data.acara.some(ac => `${ac.kategori} ${ac.acara}` === n))
+    .map(([n, j, v]) => ({ tarikh: l.tarikh, teks: format(v, j), nota: n + (l.nota ? ': ' + l.nota : '') })));
+  if (lain.length) kump.push({ tajuk: 'Ujian lain', rekod: lain });
+  kump.forEach(k => k.rekod.reverse().sort((x, y) => y.tarikh.localeCompare(x.tarikh)));
+  return kump;
+}
+const bilRekod = (kump) => kump.reduce((n, k) => n + k.rekod.length, 0);
+const htmlRekod = (kump) => kump.map(k => `<div class="rekod-acara">
+  <h3>${esc(k.tajuk)} <small>${k.rekod.length} rekod</small></h3>
+  ${k.rekod.map(x => `<div class="row"><span>${esc(x.tarikh)}<small>${[x.nota, x.oleh && 'oleh ' + x.oleh].filter(Boolean).map(esc).join(' · ')}</small></span>
+    <span class="nilai">${x.teks}${x.terbaik ? '<small class="terbaik">terbaik</small>' : ''}</span></div>`).join('') || '<p class="hint">Belum ada rekod.</p>'}
+</div>`).join('');
+
+let rekodDibuka = null; // id atlet yang rekodnya sedang dipaparkan
+function paparRekod() {
+  const d = el('#rekod-atlet'), a = rekodDibuka && cariAtlet(rekodDibuka);
+  if (!a) { if (d.open) d.close(); return; }
+  const kump = rekodAtlet(a);
+  el('#rekod-isi').innerHTML = `<h2>${esc(a.nama)}</h2>
+    <p class="hint">${esc(NAMA_KATEGORI[a.kategori] || a.kategori)} · ${bilRekod(kump)} rekod</p>${htmlRekod(kump)}`;
+  if (!d.open) { d.showModal(); d.scrollTop = 0; }
+}
+el('#rekod-atlet').onclose = () => { rekodDibuka = null; };
+el('#rekod-atlet').onclick = (e) => { if (e.target.id === 'rekod-atlet' || e.target.id === 'rekod-tutup') el('#rekod-atlet').close(); };
+document.addEventListener('click', (e) => {
+  if (e.target.dataset.rekod) { rekodDibuka = e.target.dataset.rekod; paparRekod(); }
+});
 
 // ---------- Paparan: Atlet ----------
 function paparAtlet() {
   const q = el('#cari-atlet').value.toLowerCase();
   const senarai = data.atlet.filter(a => a.nama.toLowerCase().includes(q));
-  el('#senarai-atlet').innerHTML = senarai.map(a => `
+  el('#senarai-atlet').innerHTML = senarai.map(a => { const kump = rekodAtlet(a); return `
     <details class="card ${a.tamat ? 'tamat' : ''}">
       <summary>
-        <div><b>${esc(a.nama)}</b><small>${esc(NAMA_KATEGORI[a.kategori] || a.kategori)}${a.bib ? ' · BIB ' + esc(a.bib) : ''}${a.tamat ? ' · tamat sekolah' : ''}</small></div>
+        <div><b>${esc(a.nama)}</b><small>${esc(NAMA_KATEGORI[a.kategori] || a.kategori)}${a.bib ? ' · BIB ' + esc(a.bib) : ''}${a.tamat ? ' · tamat sekolah' : ''} · ${bilRekod(kump)} rekod</small></div>
       </summary>
       ${a.ahli ? `<p class="hint">Ahli: ${a.ahli.map(esc).join(', ')}</p>` : ''}
-      ${a.acara.map(k => {
-        const ac = cariAcara(k), b = terbaik(a.id, k);
-        return `<div class="row"><span>${esc(ac.acara)} <small>(${esc(ac.kategori)})</small></span><span>${b ? format(b.nilai, ac.jenis) : '-'}</span></div>`;
-      }).join('')}
+      ${htmlRekod(kump)}
       <div class="actions">
         <select data-tambah-acara="${esc(a.id)}">
           <option value="">+ Tambah acara...</option>
@@ -166,7 +206,7 @@ function paparAtlet() {
         <label class="inline"><input type="checkbox" data-tamat="${esc(a.id)}" ${a.tamat ? 'checked' : ''}> Tamat sekolah</label>
         <button class="del" data-del-atlet="${esc(a.id)}">Padam</button>
       </div>
-    </details>`).join('') || '<p class="hint">Tiada atlet.</p>';
+    </details>`; }).join('') || '<p class="hint">Tiada atlet.</p>';
 }
 
 // ---------- Paparan: Catat ----------
@@ -192,7 +232,7 @@ function paparCatatan() {
     const a = cariAtlet(c.atletId), ac = cariAcara(c.acara);
     if (!a || !ac) return '';
     return `<div class="card flat">
-      <div><b>${esc(a.nama)}</b> ${format(c.nilai, ac.jenis)}
+      <div>${butangNama(a)} ${format(c.nilai, ac.jenis)}
         <small>${esc(c.tarikh)} · ${esc(ac.kategori)} ${esc(ac.acara)}${c.nota ? ' · ' + esc(c.nota) : ''}${c.oleh ? ' · oleh ' + esc(c.oleh) : ''}</small></div>
       <button class="del" data-del-catatan="${esc(c.id)}" title="Padam">✕</button>
     </div>`;
@@ -212,7 +252,7 @@ function paparSasaran() {
   }).join('');
 }
 
-function paparSemua() { paparEmas(); paparAtlet(); isiPilihanCatat(); paparCatatan(); paparProgram(); }
+function paparSemua() { paparEmas(); paparAtlet(); isiPilihanCatat(); paparCatatan(); paparProgram(); paparRekod(); }
 
 // ---------- Tindakan ----------
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {

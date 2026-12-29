@@ -10,7 +10,7 @@ main { padding: 12px; max-width: 720px; margin: 0 auto; }
 .tab { display: none; }
 .tab.active { display: block; }
 h2 { font-size: 1.05rem; margin: 18px 0 8px; }
-form { display: grid; gap: 8px; }
+form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 input, select, button { font-size: 1rem; padding: 10px; border-radius: 8px; border: 1px solid #c8d0da; }
 form button, footer button { background: #0b5394; color: #fff; border: 0; cursor: pointer; }
 .hint { font-size: .85rem; color: #5a6575; }
@@ -100,3 +100,17 @@ body.mod-atlet #status-kongsi { display: none; }
 .card.terkini { display: block; }
 .terkini .nilai { text-align: right; white-space: nowrap; font-weight: 600; }
 .terkini .nilai small { font-weight: 400; }
+
+/* Semua rekod atlet */
+.nama-atlet { background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 600; color: #0b5394; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rekod-acara h3 { font-size: .9rem; margin: 12px 0 4px; }
+.rekod-acara small, #rekod-atlet small { color: #5a6575; font-weight: 400; }
+.rekod-acara .row { gap: 12px; }
+.rekod-acara h3 small { display: inline; }
+.rekod-acara .row small { display: block; }
+.rekod-acara .nilai { text-align: right; white-space: nowrap; font-weight: 600; }
+.rekod-acara .nilai .terbaik, #rekod-atlet .nilai .terbaik { color: #1b5e20; }
+#rekod-atlet { width: min(680px, calc(100vw - 24px)); max-height: 85vh; overflow: auto; border: 0; border-radius: 12px; padding: 14px; color: inherit; }
+#rekod-atlet::backdrop { background: rgba(0, 0, 0, .5); }
+#rekod-atlet h2 { margin: 0 48px 0 0; }
+#rekod-tutup { float: right; position: sticky; top: 0; width: 44px; height: 44px; border: 0; background: #eef1f5; cursor: pointer; }
