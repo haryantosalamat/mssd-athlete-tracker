@@ -33,4 +33,4 @@ python3 tools/build_seed.py parsed.json seed-mssd-2026.js
 Ia mengandungi 72 acara (kategori 15, 18 dan terbuka), keputusan emas 2026 sebagai sasaran, dan semua atlet SMK Arshad dengan keputusan mereka.
 
 ## Ikon app
-Ikon (pelari dengan pingat emas) berada dalam `icons/`. Sumber asal ialah `icons/icon.svg`; fail PNG/ICO dijana daripadanya. Rujukan ikon ada dalam `index.html` (favicon, apple-touch-icon) dan `manifest.webmanifest` (Android). Jika ikon ditukar lagi, naikkan nombor `?v=` supaya telefon tidak guna ikon lama.
+Ikon Smart Athletics (huruf S sebagai trek emas dengan garisan penamat) berada dalam `icons/`. Sumber asal ialah `icons/icon.svg`; fail PNG/ICO dijana daripadanya. Rujukan ikon ada dalam `index.html` (favicon, apple-touch-icon) dan `manifest.webmanifest` (Android). Jika ikon ditukar lagi, naikkan nombor `?v=` supaya telefon tidak guna ikon lama.
